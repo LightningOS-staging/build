@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+#
+# SPDX-FileCopyrightText: 2026 LightningOS
+# SPDX-License-Identifier: Apache-2.0
+
 # These tools are intended for interactive environments and were not designed
 # to work when checking unbound variables is disallowed.
 set +u
@@ -1431,12 +1435,32 @@ function ascend() {
     esac
 }
 
+function gk() {
+    python3 "$ANDROID_BUILD_TOP/build/make/tools/lightning_tui.py" gk
+}
+
+function sign_build() {
+    local tool="$ANDROID_BUILD_TOP/build/make/tools/lightning_tui.py"
+    m target-files-package otatools "$@" || return 1
+    if [[ -n "$LIGHTNING_KEY_PASSWORD" ]]; then
+        printf '%s\n' "$LIGHTNING_KEY_PASSWORD" | python3 "$tool" sign --password-stdin
+    else
+        python3 "$tool" sign
+    fi
+}
+
 function lightning() {
+    if [[ "$1" == "tui" ]]; then
+        python3 "$ANDROID_BUILD_TOP/build/make/tools/lightning_tui.py"
+        return
+    fi
+
     if [[ "$1" == "help" ]]; then
-        echo "Usage: lightning [b|fb|sb] [-j<num_cores>]"
+        echo "Usage: lightning [b|fb|sb|tui] [-j<num_cores>]"
         echo "   b   - Build LightningOS OTA zip"
         echo "   fb  - Fastboot update"
         echo "   sb  - Signed Build"
+        echo "   tui - Build interface"
         echo "   -j<num_cores>  - Specify the number of cores to use for the build"
         return 0
     fi
@@ -1468,11 +1492,7 @@ function lightning() {
 
     case "$cmd" in
         sb)
-            if [[ ! -f "$ANDROID_KEY_PATH/releasekey.pk8" || ! -f "$ANDROID_KEY_PATH/releasekey.x509.pem" ]]; then
-                echo "Keys not found. Generating keys..."
-                gk -f
-            fi
-            echo "Reminder: Please ensure that you have generated keys using 'gk -f' before running 'lightning sb'."
+            gk || return 1
             sign_build ${jCount:--j$(nproc --all)}
             ;;
         b)

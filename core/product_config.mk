@@ -12,6 +12,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+
+#
+# SPDX-FileCopyrightText: 2026 LightningOS
+# SPDX-License-Identifier: Apache-2.0
 #
 
 # ---------------------------------------------------------------
@@ -228,6 +232,10 @@ endif
 
 ifneq (,$(filter $(TARGET_PRODUCT),$(products_using_starlark_config)))
   RBC_PRODUCT_CONFIG := true
+endif
+
+ifneq ($(LIGHTNING_WITH_GMS),)
+override WITH_GMS := $(LIGHTNING_WITH_GMS)
 endif
 
 ifndef RBC_PRODUCT_CONFIG
